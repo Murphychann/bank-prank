@@ -62,7 +62,9 @@
     <span id="msg" aria-live="polite"></span>
 
     <p class="note">
-      ※ GoogleスプレッドシートはHTML貼り付け時に <code>mso-number-format</code> を反映しないため、貼り付け後に数値範囲を選択して表示形式を <code>#,##0</code>（3桁カンマ・整数表示）に設定してください。
+      ※ GoogleスプレッドシートはHTML貼り付け時に数値の表示形式（カンマや％・小数桁数）を自動反映しないため、貼り付け後に以下を設定してください：<br>
+      ・金額・数値列（<code>E3:E15</code>, <code>G3:I15</code>）：<code>#,##0</code>（3桁カンマ・整数表示）<br>
+      ・手数料率・構成比率（<code>F3:F11</code>, <code>J3:J11</code>, <code>B19:B20</code>）：<code>0.0%</code>（パーセント・小数第1位）
     </p>
   </div>
 
@@ -101,52 +103,93 @@
 
     lockBtn.addEventListener("click", showLogin);
 
-    // スプレッドシート (A1:F12) に合わせたデータ
+    // 株式支払金額一覧表 (A1:J20)
     const rowsData = [
-      ["貸会議室料金一覧表", "", "", "", "", ""],
-      ["会員名", "基本料金", "時間", "超過料金", "光熱費", "請求額"],
-      ["みなと会", 24600, 8, "=B3/6*(C3-6)", "=(B3+D3)*0.05", "=B3+D3+E3"],
-      ["三日月", 22800, 6, "=B4/6*(C4-6)", "=(B4+D4)*0.05", "=B4+D4+E4"],
-      ["ヤマモト", 20400, 9, "=B5/6*(C5-6)", "=(B5+D5)*0.05", "=B5+D5+E5"],
-      ["南研究", 23700, 10, "=B6/6*(C6-6)", "=(B6+D6)*0.05", "=B6+D6+E6"],
-      ["和クラブ", 21600, 7, "=B7/6*(C7-6)", "=(B7+D7)*0.05", "=B7+D7+E7"],
-      ["園芸会", 26200, 6, "=B8/6*(C8-6)", "=(B8+D8)*0.05", "=B8+D8+E8"],
-      ["栄町商店", 22500, 8, "=B9/6*(C9-6)", "=(B9+D9)*0.05", "=B9+D9+E9"],
-      ["", "", "", "", "", ""],
-      ["合 計", "=SUM(B3:B9)", "ー", "=SUM(D3:D9)", "=SUM(E3:E9)", "=SUM(F3:F9)"],
-      ["平 均", "=AVERAGE(B3:B9)", "ー", "=AVERAGE(D3:D9)", "=AVERAGE(E3:E9)", "=AVERAGE(F3:F9)"]
+      ["株式支払金額一覧表", "", "", "", "", "", "", "", "", ""],
+      ["コード", "銘柄", "株価", "株数", "約定金額", "手数料率", "手数料", "割引額", "支払金額", "構成比率"],
+      [105, "E航空", 628, 300, "=C3*D3", "=IF(E3>=200000,$B$19,$B$20)", "=ROUNDDOWN(E3*F3,0)", "=ROUNDUP(G3*0.075,0)", "=E3+G3-H3", "=I3/$I$13"],
+      [101, "A水産", 541, 300, "=C4*D4", "=IF(E4>=200000,$B$19,$B$20)", "=ROUNDDOWN(E4*F4,0)", "=ROUNDUP(G4*0.075,0)", "=E4+G4-H4", "=I4/$I$13"],
+      [107, "G製鉄", 495, 400, "=C5*D5", "=IF(E5>=200000,$B$19,$B$20)", "=ROUNDDOWN(E5*F5,0)", "=ROUNDUP(G5*0.075,0)", "=E5+G5-H5", "=I5/$I$13"],
+      [109, "I化学", 452, 400, "=C6*D6", "=IF(E6>=200000,$B$19,$B$20)", "=ROUNDDOWN(E6*F6,0)", "=ROUNDUP(G6*0.075,0)", "=E6+G6-H6", "=I6/$I$13"],
+      [104, "D金属", 421, 500, "=C7*D7", "=IF(E7>=200000,$B$19,$B$20)", "=ROUNDDOWN(E7*F7,0)", "=ROUNDUP(G7*0.075,0)", "=E7+G7-H7", "=I7/$I$13"],
+      [106, "F銀行", 400, 500, "=C8*D8", "=IF(E8>=200000,$B$19,$B$20)", "=ROUNDDOWN(E8*F8,0)", "=ROUNDUP(G8*0.075,0)", "=E8+G8-H8", "=I8/$I$13"],
+      [102, "B工業", 393, 700, "=C9*D9", "=IF(E9>=200000,$B$19,$B$20)", "=ROUNDDOWN(E9*F9,0)", "=ROUNDUP(G9*0.075,0)", "=E9+G9-H9", "=I9/$I$13"],
+      [103, "C電機", 319, 800, "=C10*D10", "=IF(E10>=200000,$B$19,$B$20)", "=ROUNDDOWN(E10*F10,0)", "=ROUNDUP(G10*0.075,0)", "=E10+G10-H10", "=I10/$I$13"],
+      [108, "H産業", 218, 900, "=C11*D11", "=IF(E11>=200000,$B$19,$B$20)", "=ROUNDDOWN(E11*F11,0)", "=ROUNDUP(G11*0.075,0)", "=E11+G11-H11", "=I11/$I$13"],
+      ["", "", "", "", "", "", "", "", "", ""],
+      ["", "合計", "", "", "=SUM(E3:E11)", "", "=SUM(G3:G11)", "=SUM(H3:H11)", "=SUM(I3:I11)", ""],
+      ["", "平均", "", "", "=AVERAGE(E3:E11)", "", "=AVERAGE(G3:G11)", "=AVERAGE(H3:H11)", "=AVERAGE(I3:I11)", ""],
+      ["", "最大", "", "", "=MAX(E3:E11)", "", "=MAX(G3:G11)", "=MAX(H3:H11)", "=MAX(I3:I11)", ""],
+      ["", "", "", "", "", "", "", "", "", ""],
+      ["＜手数料率表＞", "", "", "", "", "", "", "", "", ""],
+      ["約定金額", "手数料率", "", "", "", "", "", "", "", ""],
+      ["200,000以上", 0.007, "", "", "", "", "", "", "", ""],
+      ["それ以外", 0.008, "", "", "", "", "", "", "", ""]
     ];
 
     function buildHtmlTable(rows) {
-      const lastRowIdx = rows.length - 1;
       const bodyRows = rows.map((row, rIdx) => {
-        // 1行目: 表題（A1:F1結合・標準サイズ10pt・太字なし）
+        // 1行目: 表題（A1:J1結合・標準10pt・太字なし）
         if (rIdx === 0) {
           return `
             <tr>
-              <td colspan="6" style="text-align:center; font-weight:normal; font-size:10pt; border:none;">${row[0]}</td>
+              <td colspan="10" style="text-align:center; font-weight:normal; font-size:10pt; border:none;">${row[0]}</td>
             </tr>`;
         }
 
+        // 16行目: 表と＜手数料率表＞の間の空白行（枠線なし）
+        if (rIdx === 15) {
+          const emptyCells = row.map(() => `<td style="border:none; font-size:10pt;"></td>`).join("");
+          return `<tr>${emptyCells}</tr>`;
+        }
+
+        // 17行目: ＜手数料率表＞見出し（枠線なし・左揃え）
+        if (rIdx === 16) {
+          const cells = row.map((cell, cIdx) => {
+            return `<td style="border:none; text-align:left; font-weight:normal; font-size:10pt;">${cell}</td>`;
+          }).join("");
+          return `<tr>${cells}</tr>`;
+        }
+
+        // 18〜20行目: ＜手数料率表＞本体（A18:B20のみ枠線あり、C〜Jは枠線なし）
+        if (rIdx >= 17) {
+          const isRateHeader = rIdx === 17;
+          const isRateBottom = rIdx === 19;
+          const cells = row.map((cell, cIdx) => {
+            if (cIdx > 1) {
+              return `<td style="border:none; font-size:10pt;"></td>`;
+            }
+            const topBorder = isRateHeader ? "2px solid #000" : "1px solid #000";
+            const bottomBorder = isRateBottom ? "2px solid #000" : "1px solid #000";
+            const leftBorder = cIdx === 0 ? "2px solid #000" : "1px solid #000";
+            const rightBorder = cIdx === 1 ? "2px solid #000" : "1px solid #000";
+            const align = isRateHeader ? "center" : (cIdx === 0 ? "left" : "right");
+
+            return `<td style="border-top:${topBorder}; border-bottom:${bottomBorder}; border-left:${leftBorder}; border-right:${rightBorder}; text-align:${align}; font-weight:normal; font-size:10pt;">${cell}</td>`;
+          }).join("");
+          return `<tr>${cells}</tr>`;
+        }
+
+        // 2〜15行目: メインの表（A2:J15）
         const isHeader = rIdx === 1;
-        const isBlankRow = rIdx === 9;
-        const isTotalOrAvg = rIdx === 10 || rIdx === 11;
-        const isBottom = rIdx === lastRowIdx;
+        const isBlankRow = rIdx === 11;
+        const isSummaryRow = rIdx >= 12 && rIdx <= 14;
+        const isBottom = rIdx === 14;
 
         const cells = row.map((cell, cIdx) => {
-          const isLeftEdge = cIdx === 0;
-          const isRightEdge = cIdx === 5;
           const topBorder = isHeader ? "2px solid #000" : "1px solid #000";
           const bottomBorder = isBottom ? "2px solid #000" : "1px solid #000";
-          const leftBorder = isLeftEdge ? "2px solid #000" : "1px solid #000";
-          const rightBorder = isRightEdge ? "2px solid #000" : "1px solid #000";
+          const leftBorder = cIdx === 0 ? "2px solid #000" : "1px solid #000";
+          const rightBorder = cIdx === 9 ? "2px solid #000" : "1px solid #000";
 
           let align = "right";
           if (isHeader || isBlankRow) {
             align = "center";
-          } else if (isTotalOrAvg) {
-            align = (cIdx === 0 || cIdx === 2) ? "center" : "right";
+          } else if (isSummaryRow) {
+            align = cIdx === 1 ? "center" : "right";
           } else if (cIdx === 0) {
+            align = "center";
+          } else if (cIdx === 1) {
             align = "left";
           }
 
